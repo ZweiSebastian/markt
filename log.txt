@@ -1,0 +1,24 @@
+OK   vorheriger Lauf  2026-12-05T04:31:50Z
+OK   Tages-Archiv  89 Reihen
+OK   yahoo  56/56 Ticker (Ergänzung)
+OK   quality  aus Cache 2026-12-04T21:27:09Z
+OK   zinsen  y3m:11297, y2:12607, y10:14205, y30:12429
+OK   z1  aus Cache 2026-12-05T04:31:50Z
+OK   g7 aktuell  usa:2026-12, jpn:2026-12, can:2026-12, deu:2026-12, fra:2026-10, gbr:2026-12, ita:2026-10
+OK   nfci_fred  aus Cache 2026-12-04T21:27:09Z
+OK   finra  aus Cache 2026-12-04T21:27:09Z
+FEHL payrolls_rt  TypeError: expected <class 'datetime.datetime'>
+FEHL aaii2  ReadTimeout: HTTPSConnectionPool(host='www.aaii.com', port=443): Read timed out. (read timeout=60)
+OK   dividends  aus Cache 2026-11-30T04:20:14Z
+OK   gdp  A191RC-Q
+OK   shiller  aus Cache 2026-12-04T21:27:09Z
+OK   momentum  aus Cache 2026-12-04T08:55:07Z
+OK   markt.json  2026-12-04
+OK   stress  jetzt 5 Signale
+OK   modell  world: 42 · world_eur: 50 · spx: 42 · ndx: 39 · rut: 46 · sx5e: 45 · dax: 41 · nikkei: 38 · em: 37
+OK   protokoll  27 Einträge
+OK   tagesprotokoll  45 Tage
+OK   marktphase  angst seit 2026-12-04
+OK   news  130 Meldungen
+OK   Tages-Archiv: 89 Reihen, 5.91 MB
+OK   fertig: 123 Reihen, 5.11 MB
