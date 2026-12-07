@@ -25,7 +25,7 @@
   /* Chart-Box: unten Luft, damit die Jahreszahlen nie abgeschnitten werden */
   .chartbox { margin:4px -6px 0; padding-bottom:6px; }
   .chart { height:290px; }
-  #spx { height:330px; }
+  #spx, #ndx { height:330px; }
   .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--grey); margin-top:4px; }
   .legend i { display:inline-block; width:14px; height:0; border-top:2px solid; vertical-align:middle; margin-right:5px; }
   .legend s { display:inline-block; width:14px; height:9px; border-radius:2px; vertical-align:middle; margin-right:5px; }
@@ -153,6 +153,28 @@
   </div>
 </div>
 
+<div class="card" id="ndxCard" style="display:none">
+  <div class="row"><div class="lbl">Nasdaq 100 · Wochenkerzen</div><span id="ndxTrend" class="chip">–</span></div>
+  <div class="row" style="align-items:baseline;justify-content:flex-start;gap:10px">
+    <div class="mid" id="ndxNow">–</div><div id="ndxChg" style="font-size:14px"></div>
+  </div>
+  <div class="pills">
+    <div class="pill">vs. 200W <b id="nvs200w">–</b></div>
+    <div class="pill">vs. 200T <b id="nvs200">–</b></div>
+    <div class="pill">vs. 50T <b id="nvs50">–</b></div>
+  </div>
+  <div class="ctl"><span class="t">Zeitraum</span>
+    <div class="seg" id="segNdx"><button data-v="5">5 J.</button><button data-v="20">20 J.</button><button data-v="all" id="ndxAllBtn">Alle</button></div>
+  </div>
+  <div class="hover" id="ndxHover"></div>
+  <div class="chartbox"><div id="ndx" class="chart"></div></div>
+  <div class="toggles" id="ndxLines">
+    <button class="tg" data-k="w200"><i style="border-color:#B98CFF"></i>200 Wochen</button>
+    <button class="tg" data-k="s200"><i style="border-color:#FFB454"></i>200 Tage</button>
+    <button class="tg" data-k="s50"><i style="border-color:#4F8CFF"></i>50 Tage</button>
+  </div>
+</div>
+
 <div class="foot">
   <button onclick="refresh()">Aktualisieren</button>
   <div id="stand"></div>
@@ -169,7 +191,8 @@
     (Yale), täglich fortgeschrieben mit dem S&amp;P-500-Schlusskurs. Die grauen Kanäle sind der rollierende Ø ±1σ / ±2σ
     über das gewählte Fenster (bei 5–20 J. auf Tagesbasis, „Seit 1881“ auf Monatsbasis). Einstufung: innerhalb ±1σ „Fair“,
     darüber „Überbewertet“, über +2σ „Teuer“ (spiegelbildlich „Unterbewertet“ / „Günstig“).
-    200 Wochen = Ø der letzten 200 Wochenschlusskurse (wie SMA 200 im Wochenchart bei TradingView). Kurse vor 1957 zeigen den Vorgänger-Index (S&amp;P 90) und bis in die 1960er nur Schlusskurse, daher flache Kerzen. Keine Anlageberatung.
+    200 Wochen = Ø der letzten 200 Wochenschlusskurse (wie SMA 200 im Wochenchart bei TradingView). Kurse vor 1957 zeigen den Vorgänger-Index (S&amp;P 90) und bis in die 1960er nur Schlusskurse, daher flache Kerzen.
+    Nasdaq 100 (^NDX, seit 1985): gleiche Linien wie beim S&amp;P, Live-Kurs von CNBC bzw. Yahoo. Keine Anlageberatung.
   </div>
 </div>
 
@@ -194,6 +217,8 @@ let lines = store.get('lines', { w200: true, s200: true, s50: true });
 let sigRange = store.get('sigRange', 'all');
 let spxView = store.get('spxView', 'nom');
 let waitH = store.get('waitH', 10);
+let ndxRange = store.get('ndxRange', 5);
+let ndxLines = store.get('ndxLines', { w200: true, s200: true, s50: true });
 
 const base = (el, extra = {}) => LightweightCharts.createChart(el, Object.assign({
   autoSize: true,
@@ -227,6 +252,25 @@ const ma = {
   s50: spxChart.addLineSeries({ color: C.blue, lineWidth: 1 }),
 };
 Object.values(ma).forEach(s => s.applyOptions({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }));
+
+// ---------- Nasdaq-100-Chart (gleicher Aufbau wie S&P)
+const ndxChart = base($('ndx'));
+const nCandles = ndxChart.addCandlestickSeries({
+  upColor: C.green, downColor: C.red, borderUpColor: C.green, borderDownColor: C.red,
+  wickUpColor: C.green, wickDownColor: C.red, priceLineVisible: false });
+const nMa = {
+  w200: ndxChart.addLineSeries({ color: C.purple, lineWidth: 2 }),
+  s200: ndxChart.addLineSeries({ color: C.orange, lineWidth: 2 }),
+  s50: ndxChart.addLineSeries({ color: C.blue, lineWidth: 1 }),
+};
+Object.values(nMa).forEach(s => s.applyOptions({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }));
+ndxChart.subscribeCrosshairMove(p => {
+  const v = p && p.time && p.seriesData.get(nCandles);
+  if (!v) { $('ndxHover').textContent = ''; return; }
+  const extra = ['w200', 's200', 's50'].filter(k => ndxLines[k]).map(k => { const x = p.seriesData.get(nMa[k]);
+    return x ? `${{ w200: '200W', s200: '200T', s50: '50T' }[k]} ${nf(x.value, 0)}` : ''; }).filter(Boolean).join(' · ');
+  $('ndxHover').textContent = `Woche ab ${dDE(p.time)}: S ${nf(v.close, 0)} (H ${nf(v.high, 0)} T ${nf(v.low, 0)})` + (extra ? ' · ' + extra : '');
+});
 
 const trLine = spxChart.addLineSeries({ color: '#E6E8EE', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, visible: false });
 
@@ -327,6 +371,60 @@ document.querySelectorAll('#lines .tg').forEach(b => b.classList.toggle('on', !!
   // lange Zeiträume logarithmisch (wie TradingView), 5 Jahre linear
   spxChart.priceScale('right').applyOptions({ mode: spxRange === 5 && !real ? 0 : 1 });
   spxChart.timeScale().fitContent();
+}
+
+function drawNdx(keep) {
+  const n = D && D.ndx;
+  const has = !!(n && n.weeks && n.weeks.length), wasHidden = $('ndxCard').style.display === 'none';
+  $('ndxCard').style.display = has ? '' : 'none';
+  if (!has) return;
+  if (wasHidden) keep = false; // Karte gerade erst sichtbar geworden -> Ansicht neu einpassen
+  segOn('segNdx', ndxRange);
+  const all = n.weeks, last = all[all.length - 1].t;
+  let wk = all;
+  if (ndxRange !== 'all') {
+    const from = new Date(last); from.setFullYear(from.getFullYear() - ndxRange);
+    const f = from.toISOString().slice(0, 10);
+    wk = all.filter(w => w.t > f);
+  }
+  nCandles.setData(wk.map(w => ({ time: w.t, open: w.o, high: w.h, low: w.l, close: w.c })));
+  for (const k of Object.keys(nMa)) {
+    nMa[k].setData(wk.map(w => w[k] == null ? { time: w.t } : { time: w.t, value: w[k] }));
+    nMa[k].applyOptions({ visible: !!ndxLines[k] });
+  }
+  document.querySelectorAll('#ndxLines .tg').forEach(b => b.classList.toggle('on', !!ndxLines[b.dataset.k]));
+  $('ndxAllBtn').textContent = 'Seit ' + all[0].t.slice(0, 4);
+  // Kopf: Kurs, Veränderung, Abstände
+  const q = n.live;
+  $('ndxNow').textContent = nf(n.close);
+  const when = q ? (q.state === 'REG_MKT' || q.state === '' ? `live · ${q.hm} Uhr NY` : `Schluss ${dDE(q.date)} (vorläufig)`) : `am ${dDE(n.date)}`;
+  $('ndxChg').innerHTML = `<span class="${n.change1d >= 0 ? 'up' : 'down'}">${sg(n.change1d)} %</span> <span style="color:#8A90A0">${when}</span>`;
+  pct('nvs200w', n.vs200w); pct('nvs200', n.vs200); pct('nvs50', n.vs50);
+  const bull = n.vs200 >= 0;
+  $('ndxTrend').textContent = bull ? 'Über 200T-Linie' : 'Unter 200T-Linie';
+  $('ndxTrend').style.background = (bull ? C.green : C.red) + '26';
+  $('ndxTrend').style.color = bull ? C.green : C.red;
+  if (keep) return;
+  ndxChart.priceScale('right').applyOptions({ mode: ndxRange === 5 ? 0 : 1 });
+  ndxChart.timeScale().fitContent();
+  // nach dem Einblenden hat der Chart erst im nächsten Frame seine Breite
+  requestAnimationFrame(() => requestAnimationFrame(() => ndxChart.timeScale().fitContent()));
+}
+
+// Live-Kurs Nasdaq in Kerzen und Linien einrechnen (wie beim S&P)
+function withLiveNdx(d, q) {
+  const n = d.ndx;
+  if (!n || !q || !(q.price > 0) || !(q.date > n.date) || !n.d199 || !n.weeks || !n.weeks.length) return;
+  const p = q.price, prevClose = n.close;
+  const s200 = avg([...n.d199, p]), s50 = avg([...n.d199.slice(-49), p]);
+  const W = n.weeks, lastW = W[W.length - 1];
+  const sameWeek = monday(q.date) === monday(lastW.t);
+  const prevWC = (sameWeek ? W.slice(-200, -1) : W.slice(-199)).map(w => w.c);
+  const w200 = prevWC.length === 199 ? avg([...prevWC, p]) : null;
+  if (sameWeek) Object.assign(lastW, { h: Math.max(lastW.h, q.high, p), l: Math.min(lastW.l, q.low, p), c: p, s200, s50, w200 });
+  else W.push({ t: q.date, o: q.open || p, h: Math.max(q.high, p), l: Math.min(q.low, p), c: p, s200, s50, w200 });
+  Object.assign(n, { close: p, change1d: (p / prevClose - 1) * 100, sma200: s200, sma50: s50, sma200w: w200 || n.sma200w,
+    vs200: (p / s200 - 1) * 100, vs50: (p / s50 - 1) * 100, vs200w: w200 ? (p / w200 - 1) * 100 : n.vs200w, live: q });
 }
 
 function drawSignal(keep) {
@@ -546,21 +644,24 @@ function render(d, keep) {
   $('stand').innerHTML = `Schlusskurs vom ${dDE(d.date)} · berechnet ${up.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`
     + (q ? `<br>Live-Kurs: ${q.src}, ${q.hm} Uhr New York (CAPE mit aktuellem Kurs hochgerechnet)` : '')
     + `<br>Shiller-Daten bis ${mDE(c.shillerMonth)} · Kurse: ${d.priceSource}`;
-  drawSignal(keep); drawWait(); drawCape(keep); drawSpx(keep);
+  drawSignal(keep); drawWait(); drawCape(keep); drawSpx(keep); drawNdx(keep);
 }
 
 // ---------- Laden
-let raw = null, quote = null, loading = false;
+let raw = null, quote = null, quoteNdx = null, loading = false;
 function show(keep) {
   if (!raw) return;
   const d = JSON.parse(raw);
-  render(withLive(d, quote) || d, keep);
+  const r = withLive(d, quote) || d;
+  try { withLiveNdx(r, quoteNdx); } catch (e) {}
+  render(r, keep);
 }
 window.onData = txt => { loading = false; $('msg').style.display = 'none'; raw = txt; try { show(!!D); } catch (e) { window.onError(e.message); } };
 window.onError = e => { loading = false; $('msg').style.display = 'block';
   $('msg').textContent = D ? `Offline – zeige gespeicherte Daten (${e})` : `Keine Daten: ${e}`; };
 window.onLive = txt => { try { quote = JSON.parse(txt); show(!!D); } catch (e) {} };
 window.onLiveError = () => {};
+window.onLiveNdx = txt => { try { quoteNdx = JSON.parse(txt); show(!!D); } catch (e) {} };
 const pollLive = () => { if (window.Live) Live.live(); };
 window.refresh = () => { if (!loading) { loading = true; Android.load(); } pollLive(); };
 // Live-Kurs jede Minute aktualisieren, solange die App offen ist
@@ -571,6 +672,8 @@ document.querySelectorAll('#segWin button').forEach(b => b.onclick = () => { win
 document.querySelectorAll('#segRange button').forEach(b => b.onclick = () => { range = num(b.dataset.v); store.set('range', range); drawCape(); });
 document.querySelectorAll('#segSpx button').forEach(b => b.onclick = () => { spxRange = num(b.dataset.v); store.set('spxRange', spxRange); drawSpx(); });
 document.querySelectorAll('#lines .tg').forEach(b => b.onclick = () => { lines[b.dataset.k] = !lines[b.dataset.k]; store.set('lines', lines); drawSpx(); });
+document.querySelectorAll('#segNdx button').forEach(b => b.onclick = () => { ndxRange = num(b.dataset.v); store.set('ndxRange', ndxRange); drawNdx(); });
+document.querySelectorAll('#ndxLines .tg').forEach(b => b.onclick = () => { ndxLines[b.dataset.k] = !ndxLines[b.dataset.k]; store.set('ndxLines', ndxLines); drawNdx(); });
 
 const cached = Android.cached();
 if (cached) { raw = cached; try { show(false); } catch (e) { raw = null; } }

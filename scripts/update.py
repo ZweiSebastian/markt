@@ -148,6 +148,102 @@ def load_prices():
     raise RuntimeError("Keine Kursdaten: " + " | ".join(errors))
 
 
+# ---------------------------------------------------------------- Nasdaq 100 Tageskurse
+NDX_NAME = "Nasdaq 100"
+
+
+def load_ndx():
+    errors = []
+    try:
+        import yfinance as yf
+        df = yf.download("^NDX", start="1985-01-01", interval="1d", auto_adjust=False,
+                         progress=False, threads=False)
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+        df = df[["Open", "High", "Low", "Close"]].dropna(subset=["Close"])
+        if len(df) > 2000:
+            df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
+            return df, "Yahoo Finance"
+        errors.append(f"yfinance: nur {len(df)} Zeilen")
+    except Exception as e:  # noqa
+        errors.append(f"yfinance: {e}")
+    try:
+        p2 = int(datetime.now(timezone.utc).timestamp()) + 86400
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/%5ENDX?period1=473385600&period2={p2}&interval=1d"
+        j = requests.get(url, headers=UA, timeout=60).json()["chart"]["result"][0]
+        q = j["indicators"]["quote"][0]
+        df = pd.DataFrame({"Open": q["open"], "High": q["high"], "Low": q["low"], "Close": q["close"]},
+                          index=pd.to_datetime(j["timestamp"], unit="s")).dropna(subset=["Close"])
+        df.index = df.index.normalize()
+        df = df[~df.index.duplicated(keep="last")]
+        if len(df) > 2000:
+            return df, "Yahoo Finance"
+        errors.append(f"chart-api: nur {len(df)} Zeilen")
+    except Exception as e:  # noqa
+        errors.append(f"chart-api: {e}")
+    try:
+        txt = requests.get("https://stooq.com/q/d/l/?s=%5Endx&i=d", headers=UA, timeout=60).text
+        df = pd.read_csv(io.StringIO(txt), parse_dates=["Date"], index_col="Date")
+        df = df[["Open", "High", "Low", "Close"]].dropna(subset=["Close"])
+        if len(df) > 2000:
+            return df, "Stooq"
+        errors.append(f"stooq: nur {len(df)} Zeilen")
+    except Exception as e:  # noqa
+        errors.append(f"stooq: {e}")
+    raise RuntimeError("Keine Nasdaq-Daten: " + " | ".join(errors))
+
+
+def drop_running_day(px):
+    """Laufenden Handelstag weglassen (nur fertige Schlusskurse verwenden)."""
+    px = px.sort_index()
+    px = px[~px.index.duplicated(keep="last")]
+    ny = pd.Timestamp.now(tz="America/New_York")
+    if px.index[-1].date() >= ny.date() and (ny.hour, ny.minute) < (16, 20):
+        px = px.iloc[:-1]
+    return px
+
+
+def index_block(px, src):
+    """Wochenkerzen + 200T/50T/200W-Linie und Kennzahlen für einen Index (wie beim S&P 500)."""
+    close = px["Close"]
+    sma200 = close.rolling(200).mean()
+    sma50 = close.rolling(50).mean()
+    wk = px.copy()
+    for col in ("Open", "High", "Low"):
+        bad = wk[col].isna() | (wk[col] <= 0)
+        wk.loc[bad, col] = wk.loc[bad, "Close"]
+    wk["High"] = wk[["Open", "High", "Close"]].max(axis=1)
+    wk["Low"] = wk[["Open", "Low", "Close"]].min(axis=1)
+    wk["wk"] = wk.index.to_period("W-FRI")
+    wclose = wk.groupby("wk")["Close"].last()
+    sma200w = wclose.rolling(200).mean()
+    weeks = []
+    for per, g in wk.groupby("wk"):
+        last = g.index[-1]
+        weeks.append({
+            "t": g.index[0].strftime("%Y-%m-%d"),
+            "o": r2(g["Open"].iloc[0]), "h": r2(g["High"].max()),
+            "l": r2(g["Low"].min()), "c": r2(g["Close"].iloc[-1]),
+            "s200": r2(sma200.loc[last]), "s50": r2(sma50.loc[last]), "w200": r2(sma200w.loc[per]),
+        })
+    last_close = float(close.iloc[-1])
+    w200_now = float(sma200w.iloc[-1])
+    out = {
+        "name": NDX_NAME, "date": close.index[-1].strftime("%Y-%m-%d"), "source": src,
+        "close": r2(last_close),
+        "change1d": r2((last_close / float(close.iloc[-2]) - 1) * 100),
+        "sma200": r2(sma200.iloc[-1]), "sma50": r2(sma50.iloc[-1]), "sma200w": r2(w200_now),
+        "vs200": r2((last_close / sma200.iloc[-1] - 1) * 100),
+        "vs50": r2((last_close / sma50.iloc[-1] - 1) * 100),
+        "vs200w": r2((last_close / w200_now - 1) * 100),
+        "d199": [r2(v) for v in close.iloc[-199:].values],
+        "weeks": weeks,
+    }
+    assert 1000 < last_close < 200000, f"Nasdaq unplausibel: {last_close}"
+    assert len(weeks) > 1000, f"zu wenige Nasdaq-Wochen: {len(weeks)}"
+    return out
+
+
 # ---------------------------------------------------------------- Rechnen
 def rating(z):
     if z > 2:
@@ -231,12 +327,7 @@ def signal_model(wc, wl, w200, wcape):
 def main():
     sh = load_shiller()
     px, src = load_prices()
-    px = px.sort_index()
-    px = px[~px.index.duplicated(keep="last")]
-    # Laufenden Handelstag weglassen (nur fertige Schlusskurse verwenden)
-    ny = pd.Timestamp.now(tz="America/New_York")
-    if px.index[-1].date() >= ny.date() and (ny.hour, ny.minute) < (16, 20):
-        px = px.iloc[:-1]
+    px = drop_running_day(px)
 
     # --- täglicher CAPE
     e10 = dict(zip(sh["key"], sh["e10"]))
@@ -531,6 +622,21 @@ def main():
     assert 5 < cur < 80, f"CAPE unplausibel: {cur}"
     assert len(weeks) > 2000, f"zu wenige Wochen: {len(weeks)}"
     assert len(cape20) > 4500, f"zu wenige CAPE-Tage: {len(cape20)}"
+
+    # --- Nasdaq 100 (eigener Chart in der App); bei Fehler den letzten Stand behalten
+    try:
+        npx, nsrc = load_ndx()
+        out["ndx"] = index_block(drop_running_day(npx), nsrc)
+        print(f"Nasdaq: {out['ndx']['close']} am {out['ndx']['date']}, {len(out['ndx']['weeks'])} Wochen ({nsrc})")
+    except Exception as e:  # noqa
+        print(f"::warning::Nasdaq nicht aktualisiert: {e}")
+        try:
+            with open(OUT, encoding="utf-8") as f:
+                prev = json.load(f).get("ndx")
+            if prev:
+                out["ndx"] = prev
+        except Exception:  # noqa
+            pass
 
     import os
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

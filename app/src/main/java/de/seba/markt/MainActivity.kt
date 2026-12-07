@@ -93,10 +93,10 @@ class MainActivity : ComponentActivity() {
 
     private fun num(s: String): Double = s.replace(",", "").replace("+", "").trim().toDouble()
 
-    /** Echtzeitkurs S&P 500 von CNBC. */
-    private fun cnbc(): JSONObject {
+    /** Echtzeitkurs von CNBC (.SPX = S&P 500, .NDX = Nasdaq 100). */
+    private fun cnbc(symbol: String = ".SPX"): JSONObject {
         val q = JSONObject(get("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol" +
-                "?symbols=.SPX&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=0&output=json"))
+                "?symbols=$symbol&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=0&output=json"))
             .getJSONObject("FormattedQuoteResult").getJSONArray("FormattedQuote").getJSONObject(0)
         val t = OffsetDateTime.parse(q.getString("last_time").replace(Regex("""\.\d+"""), "")
             .replace(Regex("""([+-]\d\d)(\d\d)$"""), "$1:$2")).atZoneSameInstant(nyZone)
@@ -112,9 +112,9 @@ class MainActivity : ComponentActivity() {
             .put("src", "CNBC")
     }
 
-    /** Ersatzquelle: Yahoo Finance. */
-    private fun yahoo(): JSONObject {
-        val r = JSONObject(get("https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1d&interval=5m"))
+    /** Ersatzquelle: Yahoo Finance (%5EGSPC = S&P 500, %5ENDX = Nasdaq 100). */
+    private fun yahoo(symbol: String = "%5EGSPC"): JSONObject {
+        val r = JSONObject(get("https://query1.finance.yahoo.com/v8/finance/chart/$symbol?range=1d&interval=5m"))
             .getJSONObject("chart").getJSONArray("result").getJSONObject(0)
         val m = r.getJSONObject("meta")
         val p = m.getDouble("regularMarketPrice")
@@ -141,6 +141,9 @@ class MainActivity : ComponentActivity() {
                 val q = try { cnbc() } catch (e: Exception) { try { yahoo() } catch (e2: Exception) { null } }
                 if (q != null) send("window.onLive(${JSONObject.quote(q.toString())})")
                 else send("window.onLiveError && window.onLiveError()")
+                // Nasdaq 100
+                val n = try { cnbc(".NDX") } catch (e: Exception) { try { yahoo("%5ENDX") } catch (e2: Exception) { null } }
+                if (n != null) send("window.onLiveNdx && window.onLiveNdx(${JSONObject.quote(n.toString())})")
             }
         }
     }
