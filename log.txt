@@ -1,0 +1,33 @@
+OK   vorheriger Lauf  2026-12-12T06:29:02Z
+OK   Tages-Archiv  89 Reihen
+OK   yahoo  56/56 Ticker (Ergänzung)
+OK   quality  aus Cache 2026-12-12T06:29:02Z
+OK   zinsen  aus Cache 2026-12-12T06:29:02Z
+OK   y10m  aus Cache 2026-12-12T06:29:02Z
+OK   g7  aus Cache 2026-12-12T06:29:02Z
+OK   fedfunds  aus Cache 2026-12-12T06:29:02Z
+OK   ezb  aus Cache 2026-12-12T06:29:02Z
+OK   eurostat_unemp  aus Cache 2026-12-12T06:29:02Z
+OK   bls  aus Cache 2026-12-12T06:29:02Z
+OK   nfci  FRED (Chicago Fed), Stand 2026-12-04
+OK   oecd  aus Cache 2026-12-12T06:29:02Z
+FEHL payrolls_rt  TypeError: expected <class 'datetime.datetime'>
+OK   claims  aus Cache 2026-12-12T06:29:02Z
+OK   aaii2  aus Cache 2026-12-12T06:29:02Z
+OK   msci_eur  aus Cache 2026-12-12T06:29:02Z
+OK   dividends  aus Cache 2026-12-07T04:21:48Z
+OK   gdp  aus Cache 2026-12-12T06:29:02Z
+OK   freddie  aus Cache 2026-12-12T06:29:02Z
+OK   eia  aus Cache 2026-12-12T06:29:02Z
+OK   h41  aus Cache 2026-12-12T06:29:02Z
+OK   shiller  aus Cache 2026-12-12T06:29:02Z
+OK   momentum  aus Cache 2026-12-11T12:08:58Z
+OK   markt.json  2026-12-11
+OK   stress  jetzt 5 Signale
+OK   modell  world: 35 · world_eur: 45 · spx: 34 · ndx: 33 · rut: 38 · sx5e: 42 · dax: 38 · nikkei: 33 · em: 34
+OK   protokoll  27 Einträge
+OK   tagesprotokoll  52 Tage
+OK   marktphase  angst seit 2026-12-04
+OK   news  120 Meldungen
+OK   Tages-Archiv: 89 Reihen, 5.91 MB
+OK   fertig: 123 Reihen, 5.12 MB
