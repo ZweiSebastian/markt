@@ -415,7 +415,7 @@ function drawNdx(keep) {
 function withLiveNdx(d, q) {
   const n = d.ndx;
   if (!n || !q || !(q.price > 0) || !(q.date > n.date) || !n.d199 || !n.weeks || !n.weeks.length) return;
-  const p = q.price, prevClose = n.close;
+  const p = q.price, prevClose = fillGap(n, q, n.date);
   const s200 = avg([...n.d199, p]), s50 = avg([...n.d199.slice(-49), p]);
   const W = n.weeks, lastW = W[W.length - 1];
   const sameWeek = monday(q.date) === monday(lastW.t);
@@ -554,10 +554,28 @@ const monday = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUT
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const rd = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 
+// Der Daten-Job läuft bei GitHub oft Stunden zu spät. Dann fehlt in markt.json der Schlusskurs
+// des letzten Handelstags, und der Tageswechsel würde gegen einen älteren Schluss gerechnet.
+// Der Live-Kurs bringt den echten Vortagesschluss (q.prev) mit: damit die Lücke schließen.
+const prevWeekday = s => { const d = new Date(s + 'T12:00:00Z'); do d.setUTCDate(d.getUTCDate() - 1); while (d.getUTCDay() % 6 === 0); return d.toISOString().slice(0, 10); };
+function fillGap(x, q, date) {
+  const prev = q.prev > 0 ? q.prev : x.close;
+  const pd = prevWeekday(q.date);
+  if (!(pd > date) || Math.abs(prev / x.close - 1) < 1e-6) return prev;
+  x.d199 = [...x.d199.slice(1), prev];
+  const lastW = x.weeks[x.weeks.length - 1];
+  if (monday(pd) === monday(lastW.t)) {
+    if (lastW.tr != null) lastW.tr = lastW.tr * prev / lastW.c;
+    Object.assign(lastW, { h: Math.max(lastW.h, prev), l: Math.min(lastW.l, prev), c: prev });
+  }
+  x.close = prev;
+  return prev;
+}
+
 function withLive(d, q) {
   if (!q || !(q.price > 0) || !(q.date > d.date) || !d.cape.e10 || !d.spx.d199) return null;
   const s = d.spx, c = d.cape, p = q.price;
-  const prevClose = s.close;
+  const prevClose = fillGap(s, q, d.date);
   // Kurs & gleitende Durchschnitte
   const s200 = avg([...s.d199, p]), s50 = avg([...s.d199.slice(-49), p]);
   const W = s.weeks, lastW = W[W.length - 1];
