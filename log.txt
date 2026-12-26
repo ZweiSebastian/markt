@@ -1,0 +1,27 @@
+OK   vorheriger Lauf  2026-12-26T03:09:55Z
+OK   Tages-Archiv  89 Reihen
+OK   yahoo  56/56 Ticker (voll)
+OK   quality  10 Firmen
+OK   zinsen  aus Cache 2026-12-26T03:09:55Z
+OK   y10m  aus Cache 2026-12-26T03:09:55Z
+OK   g7  aus Cache 2026-12-26T03:09:55Z
+FEHL bls  RuntimeError: ['Request could not be serviced, as the daily threshold for total number of requests allocated to the user with registration key  has been reached.']
+OK   nfci  FRED (Chicago Fed), Stand 2026-12-18
+FEHL payrolls_rt  TypeError: expected <class 'datetime.datetime'>
+FEHL claims  HTTPError: 403 Client Error: Forbidden for url: https://oui.doleta.gov/unemploy/csv/ar539.csv
+OK   dividends  aus Cache 2026-12-21T13:19:48Z
+OK   gdp  aus Cache 2026-12-26T03:09:55Z
+FEHL eia  HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/dnav/pet/hist_xls/EMD_EPD2D_PTE_NUS_DPGw.xls
+OK   h41  aus Cache 2026-12-26T03:09:55Z
+Shiller-Datei: https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/0d0587e6-7cac-4f90-aca1-314aab25f4ae/ie_data.xls?ver=1796408277969
+OK   momentum  aus Cache 2026-12-25T19:16:16Z
+OK   markt.json  2026-12-24
+OK   stress  jetzt 5 Signale
+OK   modell  world: 44 · world_eur: 51 · spx: 45 · ndx: 45 · rut: 43 · sx5e: 51 · dax: 48 · nikkei: 45 · em: 39
+OK   protokoll  27 Einträge
+OK   tagesprotokoll  66 Tage
+OK   marktphase  sorglos seit 2026-12-24
+OK   konzentration KGV  Index 22.5 Top10 24.2 Rest 21.6 gleich 20.3 Gewicht 36.9%
+OK   news  130 Meldungen
+OK   Tages-Archiv: 89 Reihen, 5.92 MB
+OK   fertig: 123 Reihen, 5.14 MB
