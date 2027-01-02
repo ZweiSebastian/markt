@@ -1,0 +1,36 @@
+OK   vorheriger Lauf  2027-01-02T01:55:49Z
+OK   Tages-Archiv  89 Reihen
+OK   yahoo  56/56 Ticker (Ergänzung)
+OK   quality  aus Cache 2027-01-01T13:49:52Z
+OK   zinsen  aus Cache 2027-01-02T01:55:49Z
+OK   y10m  aus Cache 2027-01-02T01:55:49Z
+OK   z1  aus Cache 2027-01-01T03:52:27Z
+OK   g7  aus Cache 2027-01-02T01:55:49Z
+FEHL treasury aktuell  404 Client Error: Not Found for url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2027/all?type=daily_treasury_yield_curve&field_tdr_date_value=2
+OK   fedfunds  aus Cache 2027-01-02T01:55:49Z
+OK   ezb  aus Cache 2027-01-02T01:55:49Z
+OK   eurostat_unemp  aus Cache 2027-01-02T01:55:49Z
+OK   bls  aus Cache 2027-01-02T01:55:49Z
+OK   nfci_fred  aus Cache 2027-01-02T01:55:49Z
+OK   finra  aus Cache 2027-01-02T01:55:49Z
+OK   oecd  aus Cache 2027-01-02T01:55:49Z
+OK   payrolls_rt  aus Cache 2027-01-01T20:48:16Z
+FEHL claims  HTTPError: 403 Client Error: Forbidden for url: https://oui.doleta.gov/unemploy/csv/ar539.csv
+OK   aaii2  aus Cache 2027-01-02T01:55:49Z
+OK   msci_eur  aus Cache 2027-01-02T01:55:49Z
+OK   dividends  aus Cache 2026-12-28T14:38:58Z
+OK   gdp  aus Cache 2027-01-02T01:55:49Z
+OK   freddie  aus Cache 2027-01-02T01:55:49Z
+FEHL eia  HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/dnav/pet/hist_xls/EMD_EPD2D_PTE_NUS_DPGw.xls
+OK   h41  aus Cache 2027-01-02T01:55:49Z
+OK   shiller  aus Cache 2027-01-01T13:49:52Z
+OK   momentum  aus Cache 2027-01-01T20:48:16Z
+OK   markt.json  2026-12-31
+OK   stress  jetzt 5 Signale
+OK   modell  world: 41 · world_eur: 50 · spx: 40 · ndx: 41 · rut: 39 · sx5e: 49 · dax: 45 · nikkei: 42 · em: 39
+OK   protokoll  36 Einträge
+OK   tagesprotokoll  73 Tage
+OK   marktphase  angst seit 2026-12-04
+OK   news  130 Meldungen
+OK   Tages-Archiv: 89 Reihen, 5.92 MB
+OK   fertig: 123 Reihen, 5.14 MB
